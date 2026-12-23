@@ -146,9 +146,8 @@ svg.apic:has(.xfr){overflow:visible!important;border-radius:0}
 .played .card .pet{animation:petin .5s cubic-bezier(.2,.9,.3,1.5) both}@keyframes petin{from{transform:scale(0) rotate(-60deg)}}
 
 @media (prefers-reduced-motion:reduce){.played .card .pet{animation:none}}
-.card.hid{color:transparent}
-.card.hid svg{display:none}
-.card.hid::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font:400 34px var(--hd);color:var(--off)}
+.card.hid{border-color:transparent;background:none}
+.card.hid>.vback{position:absolute!important;inset:-1.5px;width:auto!important;height:auto!important;border-radius:inherit;overflow:hidden;pointer-events:none}
 .card.mini{--cw:44px;cursor:default}
 .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .actions button{min-width:120px}
@@ -1290,7 +1289,6 @@ button.go:not(:disabled)::after,button.gold:not(:disabled)::after{content:"";pos
 .card.hasface>.face>svg{position:static;display:block;width:100%;height:100%;filter:none}
 .card.hasface[class*=" e-"]:not(.lk)::before{display:none}
 .card.hasface>.fx{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1}
-.card.hid>.face,.card.hid>.fx{display:none}
 .face .pip{animation:fpp 3s ease-in-out infinite}@keyframes fpp{50%{opacity:.55}}
 .face .crt{animation:ffl 6s steps(1) infinite}@keyframes ffl{0%,100%{opacity:1}70%{opacity:.5}71%{opacity:1}73%{opacity:.6}74%{opacity:1}}
 .face .acestar{transform-box:fill-box;transform-origin:center;animation:fas 4s ease-in-out infinite}@keyframes fas{50%{transform:scale(1.08) rotate(8deg)}}
@@ -3429,16 +3427,19 @@ const COINTAG = '<span class="coin" aria-hidden="true"><svg viewBox="0 0 40 40">
 const PETTAG = '<span class="pet" aria-hidden="true"><svg viewBox="0 0 40 44"><circle cx="20" cy="6" r="4" fill="none" stroke="#e0a020" stroke-width="2.600"/><path d="M20 41C8 32 2 25 2 18C2 8 15 6 20 14C25 6 38 8 38 18C38 25 32 32 20 41Z" fill="#e0a020" stroke="#4a2804" stroke-width="1.600"/><path d="M20 36C11 29 6.500 23.500 6.500 18.500C6.500 12 15.500 11 20 19C24.500 11 33.500 12 33.500 18.500C33.500 23.500 29 29 20 36Z" fill="#d42a38"/><path d="M10.500 18Q11 14.500 14.500 15" stroke="#fff" stroke-width="2.200" fill="none" stroke-linecap="round"/></svg></span>';
 /* Jeu recto verso : le coin bas gauche est replié et laisse lire la carte du dos (à gauche, car les cartes se chevauchent sur téléphone) */
 const dogEar = v => `<span class="ear" style="--e:var(--${v.s})" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M0 0L100 100H0Z" fill="#0b0708"/><path d="M0 0H84Q100 0 100 16V100Z" fill="#33262d"/><path d="M0 0H84Q100 0 100 16V100Z" fill="var(--e)" opacity=".2"/><path d="M0 0L100 100" stroke="#000" stroke-opacity=".55" stroke-width="7"/><path d="M1 0H84Q100 0 100 16V99" fill="none" stroke="var(--e)" stroke-width="3.500"/><text x="66" y="50" text-anchor="middle" font-size="${v.r === 10 ? 40 : 48}" fill="var(--e)">${O.rl(v.r)}</text></svg></span>`;
+/* Face cachée : le dos du deck, et rien dans la page qui trahisse la carte (ni couleur, ni effet, ni badge) */
+const hidHTML = (c, o, order) => `<button class="card hid${o.sel && order >= 0 ? ' sel' : ''}${o.mini ? ' mini' : ''}" data-card="${c.id}" aria-label="Carte face cachée" aria-pressed="${order >= 0}" ${o.static ? 'tabindex="-1"' : ''}><span class="vback" aria-hidden="true">${backSVG(curBack(), run && run.deckId)}</span>${o.sel && order >= 0 ? `<span class="ord">${order + 1}</span>` : ''}</button>`;
 function cardHTML(c, o = {}) {
   const order = ui.sel.indexOf(c.id);
+  if (c.hid && !o.reveal) return hidHTML(c, o, order);
   const face = (!o.mini || o.face) && FACE && c.r >= 2 && c.r <= 14;
-  const cls = ['card', face ? 'hasface' : '', c.e ? 'e-' + c.e : '', c.deb ? 'deb' : '', c.hid && !o.reveal ? 'hid' : '', o.sel && order >= 0 ? 'sel' : '', o.mini ? 'mini' : '', o.link ? 'lk' : '', o.dead ? 'mort' : ''].join(' ');
+  const cls = ['card', face ? 'hasface' : '', c.e ? 'e-' + c.e : '', c.deb ? 'deb' : '', o.sel && order >= 0 ? 'sel' : '', o.mini ? 'mini' : '', o.link ? 'lk' : '', o.dead ? 'mort' : ''].join(' ');
   const r = O.rl(c.r);
-  const label = c.hid && !o.reveal ? 'Carte face cachée' : `${r} de ${O.SUIT_NAME[c.s]}${c.v ? `, au dos ${O.rl(c.v.r)} de ${O.SUIT_NAME[c.v.s]}` : ''}${c.e ? ', ' + O.ENH[c.e].n : ''}${c.sat ? ', satellite ' + O.SAT[c.sat].n : ''}${c.deb ? ', neutralisée' : ''}`;
+  const label = `${r} de ${O.SUIT_NAME[c.s]}${c.v ? `, au dos ${O.rl(c.v.r)} de ${O.SUIT_NAME[c.v.s]}` : ''}${c.e ? ', ' + O.ENH[c.e].n : ''}${c.sat ? ', satellite ' + O.SAT[c.sat].n : ''}${c.deb ? ', neutralisée' : ''}`;
   return `<button class="${cls}" style="--s:var(--${c.s})" data-card="${c.id}" aria-label="${esc(label)}" aria-pressed="${order >= 0}" ${o.static ? 'tabindex="-1"' : ''}>
     ${face ? `<span class="face">${FACE(c.s, c.r)}</span>${c.e ? '<i class="fx"></i>' : ''}` : `<span class="rk">${r}</span>${constel(c.s)}<span class="rk2">${r}</span>`}
-    ${c.v && face && !(c.hid && !o.reveal) ? dogEar(c.v) : ''}${c.sat && !(c.hid && !o.reveal) ? satBadge(c.sat) : ''}
-    ${petBy(c) && !(c.hid && !o.reveal) ? PETTAG : ''}${coinBy(c) && !(c.hid && !o.reveal) ? COINTAG : ''}${c.deb && !(c.hid && !o.reveal) ? holeHTML() : ''}${o.sel && order >= 0 ? `<span class="ord">${order + 1}</span>` : ''}</button>`;
+    ${c.v && face ? dogEar(c.v) : ''}${c.sat ? satBadge(c.sat) : ''}
+    ${petBy(c) ? PETTAG : ''}${coinBy(c) ? COINTAG : ''}${c.deb ? holeHTML() : ''}${o.sel && order >= 0 ? `<span class="ord">${order + 1}</span>` : ''}</button>`;
 }
 function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const RCOL = { C: '#5cb8ff', R: '#ff5b3a', E: '#ffc23d', L: '#fff3e6', X: '#ff9ad0' };
@@ -4044,7 +4045,7 @@ function profLine(id) { try { const m = JSON.parse(localStorage.getItem(id === '
 let dlNS = null;
 if (!window.__ENGINE_SRC && window.claude && claude.use) claude.use('downloads').then(ns => { dlNS = ns; if (ns && !run) render(); }).catch(() => {});
 /* Sauvegarde : la progression vit dans le navigateur (localStorage), pas dans le fichier du jeu. On peut la sortir en fichier et la reprendre ailleurs. */
-const BUILD = '2026-12-23T17:48Z'; // écrit par outils/build.py
+const BUILD = '2026-12-23T18:06Z'; // écrit par outils/build.py
 const ONLINE = 'https://claude.ai/artifact/J1pqhWd4h7v8pGiNwJDd63', OFFLINE = !!window.__ENGINE_SRC;
 const SVKEY = /^orbitale-(profiles-v1|(run|prefs|meta)-v1(@p[a-z0-9]{1,16})?)$/, SVOLD = 'orbitale-avant-v1';
 const frDate = d => { const x = new Date(d); return isNaN(x) ? 'date inconnue' : x.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
@@ -4115,7 +4116,7 @@ function svReceive() {
     if (localStorage.getItem('orbitale-recu-v1') === f.date) return;
     localStorage.setItem('orbitale-recu-v1', f.date);
     const mine = svRead(); if (!hasProg(f.data)) return;
-    if (!hasProg(mine)) { svWrite(f.data); run = loadSaved(); showRun(); toast('Ta progression en ligne est là'); return; }
+    if (!hasProg(mine)) { svWrite(f.data); run = null; render(); toast('Ta progression en ligne est là'); return; }
     if (Object.keys(f.data).every(k => /profiles|prefs/.test(k) || f.data[k] === mine[k])) return;
     ui.svIn = Object.assign(f, { got: true }); ui.modal = 'sauve'; render();
   } catch (e) { console.error(e); }
@@ -4566,13 +4567,13 @@ function titleCards(saved) {
   return (own.length === 7 ? own : T2CARDS).map((c, i) => ({ r: c.r, s: c.s, e: c.e || null, sat: c.sat || null, v: c.v || null, id: -1 - i }));
 }
 function titleScreen() {
-  const saved = loadSaved();
+  const saved = loadSaved(), live = saved && saved.phase !== 'over'; // une partie perdue ne prend pas la place du bouton allumé
   const door = (act, n, sub, go, dk) => `<button class="t2door${go ? ' go' : ''}" data-act="${act}"><b>${n}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${dk ? `<i class="t2dk" aria-hidden="true">${deckBack(dk)}</i>` : ''}</button>`;
   return `<div class="title t2">
     <div class="t2stage" aria-hidden="true"><img class="t2bh" src="${HOMEHOLE}" alt=""><div class="t2hole"></div><div class="t2orbit">${titleCards(saved).map((c, k) => `<div class="t2c" data-k="${k}"><div class="t2k">${[-1, 0, 1].map(z => `<i class="t2e" style="--z:${z}px"></i>`).join('')}<div class="t2b">${deckBack(saved && saved.deckId || 'maison')}${T2LIT}</div><div class="t2f">${cardHTML(c, { static: true, reveal: true })}${T2LIT}</div></div></div>`).join('')}</div></div>
     <nav class="t2top" aria-label="Le joueur"><button class="pchip" data-act="profiles" aria-label="Profil : ${esc(curProf().name)}" style="--pc:${PCOL[curProf().c || 0]}"><i></i><span class="pn">${esc(curProf().name)}</span></button><button data-act="sauve">Sauvegarde</button>${sndBtn()}</nav>
     <div class="t2col"><h1 class="tsign" aria-label="Orbitale">${[...'Orbitale'].map((ch, i) => `<span class="tl" style="--d:${[.2, .55, .35, 1.25, .8, .45, 1, .65][i]}s">${ch}</span>`).join('')}</h1>
-    <nav class="t2menu" aria-label="Jouer">${saved ? door('continue', 'Reprendre', 'Secteur ' + saved.sector, true, saved.deckId || 'maison') : ''}${door('new', 'Nouvelle partie', '', !saved)}${door('daily', 'Défi du jour', O.DECK[O.dailyFor(today()).deck].n)}</nav>
+    <nav class="t2menu" aria-label="Jouer">${live ? door('continue', 'Reprendre', 'Secteur ' + saved.sector, true, saved.deckId || 'maison') : ''}${door('new', 'Nouvelle partie', '', !live)}${saved && !live ? door('continue', 'Partie perdue', 'Secteur ' + saved.sector) : ''}${door('daily', 'Défi du jour', O.DECK[O.dailyFor(today()).deck].n)}</nav>
     <nav class="t2links" aria-label="La maison">${[['rules', 'Règles'], ['codex', 'Codex'], ['hist', 'Historique'], ['stats', 'Statistiques'], ['succes', 'Succès']].map(([a, n]) => `<button data-act="${a}">${n}</button>`).join('')}</nav></div></div>`;
 }
 /* Le Trou noir de l'accueil : même moteur, même image que la fin du lancement, qui lui passe la main sans coupure.
@@ -4879,8 +4880,7 @@ function sortPack(pk) {
 function sortedHand() {
   const rd = run.round;
   let h = ui.anim ? ui.anim.hand : rd.hand.slice();
-  const dealt = new Map(h.map((c, i) => [c, i])); // une carte cachée va au bout, dans l'ordre de pioche : sa place dans le tri la trahirait
-  h.sort((a, b) => (a.hid ? 1 : 0) - (b.hid ? 1 : 0) || (a.hid ? dealt.get(a) - dealt.get(b) : bySort(a, b)));
+  h.sort(bySort); // les cartes face cachée aussi : leur place est un indice voulu
   if (ui.sort === 'm') { const o = ui.handOrder || [], base = h.slice(); const pos = c => { const i = o.indexOf(c.id); return i < 0 ? 1e6 + base.indexOf(c) : i; }; h.sort((a, b) => pos(a) - pos(b)); }
   return h;
 }
@@ -6655,7 +6655,7 @@ async function doPlay() {
   ui.sel = [];
   if (!res) { ui.busy = false; render(); return; }
   if (!cardSnd('claquee')) SFX.card(0, 1); if (played.some(c => c.hid)) SFX.card(.12, 1, 'retournee');
-  stShot(res); const rdShot = run.round; if (res.lost) stEnd(false);
+  const rdShot = run.round;
   ui.anim = { played, hand: handView, scoreBefore, arts: artsBefore, off: offBefore, why: whyBefore, ev, turn: !!res.rotate };
   render();
   const nebs = res.nebs || []; nebs.forEach(n => { const el = n.uid && app.querySelector(`.ctray [data-cons="${n.uid}"]`); if (el) el.style.visibility = 'hidden'; }); // elles n'arrivent qu'une fois le tir compté
@@ -6666,6 +6666,8 @@ async function doPlay() {
     satGifts('temoin', nebs, at, true); await sleep((calm() ? 300 : 900 + nebs.length * 180) / sp);
   }
   if (ev.some(f => f.when !== 'shot')) ui.achWait = Date.now() + 1300 / (prefs.speed || 1);
+  // statistiques et partie s'enregistrent ensemble : le jeu fermé en plein comptage rend le tir, sans défaite comptée d'avance
+  stShot(res); if (res.lost) stEnd(false);
   achCheck({ res, rd: rdShot }); if (res.jackpot) { toast('Jackpot progressif : +' + res.jackpot + ' ¤'); if (!roulSnd('jackpot-moyen', 0, { p: 1 })) SFX.chips(6, .045, 1, 'or'); }
   if (res.won || res.lost) {
     // on garde l'écran de fin même après un rechargement de la page
@@ -8161,7 +8163,9 @@ function restoreReview() {
 function start(d) {
   if (MUSON) MUS.start();
   try { run = d && d.run && O.repair(d.run); } catch (e) { run = null; }
-  run = run || loadSaved();
+  // on ouvre toujours sur l'accueil : la partie enregistrée attend derrière « Reprendre ». Seule une page qui se met à jour toute seule garde l'écran en cours.
+  // Navigateur automatisé : retour direct dans la partie, sauf si le test pose __LAUNCH ou __ACCUEIL.
+  if (navigator.webdriver && !window.__LAUNCH && !window.__ACCUEIL) run = run || loadSaved();
   drawSky();
   const show = () => { showRun(); svReceive(); };
   // pas de scène quand la page se met à jour toute seule : seulement au vrai lancement
