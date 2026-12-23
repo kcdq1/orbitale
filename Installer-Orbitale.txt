@@ -1,0 +1,23 @@
+INSTALLER ORBITALE
+
+Le jeu se met à jour tout seul à chaque ouverture, si tu es connecté à Internet.
+
+
+SUR MAC (macOS 13 ou plus récent) : Orbitale-Mac.zip
+
+1. Double-clique sur Orbitale-Mac.zip, puis glisse Orbitale dans le dossier Applications.
+2. Ouvre Orbitale. Le Mac refuse, car l'application n'est pas enregistrée chez Apple.
+   Clique sur « Terminé », surtout pas sur « Placer dans la corbeille ».
+3. Ouvre Réglages Système, puis « Confidentialité et sécurité ». Descends jusqu'à
+   « Sécurité » et clique sur « Ouvrir quand même », à côté d'Orbitale.
+   Ce bouton reste environ une heure. S'il a disparu, refais l'étape 2.
+4. Entre le mot de passe du Mac et confirme l'ouverture.
+
+C'est à faire une seule fois.
+
+
+SUR WINDOWS : Orbitale.exe
+
+1. Double-clique sur Orbitale.exe.
+2. Si Windows affiche un écran bleu, clique sur « Informations complémentaires »,
+   puis sur « Exécuter quand même ».
