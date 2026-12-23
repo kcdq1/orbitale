@@ -1891,6 +1891,26 @@ body.voying .secth h2{opacity:0}body.voying .cs-hole{opacity:0}
 @media(max-width:760px) and (max-height:740px){.stn{padding-top:16px}.stn h3,.stn.cur h3{font-size:16px}.stn .goal{font-size:22px}.stn.cur .goal{font-size:30px}.stn .eff{font-size:12.5px;line-height:1.2}.stn button.go,.stn button.red{min-height:40px;padding-block:6px}.stn button.red{margin-top:4px}.stn.boss{padding-top:12px}.holeat{min-height:60px}.stn .ioun{padding-block:3px}.sect{gap:6px!important}.secth h2{font-size:21px}}
 @media(max-width:760px){.stn .goal small{display:none}.evplate+.stns{padding-top:6px}}
 @media(max-width:760px){.iou{box-shadow:inset 0 0 0 1px #d9a04a,0 4px 12px #000a}}
+/* Son et musique */
+button.sndb,.top button.sndb,.t2top button.sndb,body.fitpage .top button.sndb,body.ingame .top button.sndb{flex:none;width:44px;padding:0}
+.sndp{position:fixed;z-index:40;width:min(300px,calc(100vw - 16px));padding:16px;display:grid;gap:14px;border:1px solid #6b4a2c;border-radius:12px;background:linear-gradient(#21171a,#140d0f);box-shadow:0 14px 34px #000a;font:600 15px var(--hd)}
+.sndp label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px}
+.sndp input{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;touch-action:none}
+.sndp input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold) var(--v),#4a3439 var(--v))}
+.sndp input::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold) var(--v),#4a3439 var(--v))}
+.sndp input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9dfd6 45%,#a3958c)}
+.sndp input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9dfd6 45%,#a3958c)}
+.sndp input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.sndp .discs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sndp .discs button{justify-content:flex-start;gap:9px;min-height:40px;padding:4px 10px;font-size:14px;color:var(--dim)}
+.sndp .discs i{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#140d0f 0 9%,#7a6266 10% 30%,#0b0708 31% 46%,#2e2226 47% 52%,#0b0708 53% 64%,#2e2226 65% 69%,#0b0708 70%)}
+.sndp .discs [aria-checked=true]{color:var(--ink);border-color:var(--gold)}
+.sndp .discs [aria-checked=true] i{background:conic-gradient(#fff3 0 8%,#0000 16% 50%,#fff3 58%,#0000 66%),radial-gradient(circle,#140d0f 0 9%,var(--gold) 10% 34%,#0b0708 35% 46%,#2e2226 47% 52%,#0b0708 53% 64%,#2e2226 65% 69%,#0b0708 70%);animation:sndt 1.8s linear infinite}
+@keyframes sndt{to{rotate:1turn}}
+@media(max-width:760px){body.fitpage .top button.sndb,body.ingame .top button.sndb{display:inline-flex!important;width:40px}.t2top button.sndb{width:38px}}
+@media(max-width:520px){.t2top button{padding:4px 8px}.t2top,.t2top>*{gap:5px}}
+@media(max-width:430px){.t2top button{padding:4px 6px;font-size:13px}.t2top button.sndb{width:34px}body.fitpage .top .deckico{display:none}body.fitpage .top button.sndb{width:34px}}
+@media(prefers-reduced-motion:reduce){.sndp .discs i{animation:none!important}}
 </style>
 </head>
 <body><i class="shoot" aria-hidden="true"></i><i class="shoot s2" aria-hidden="true"></i>
@@ -2449,14 +2469,15 @@ function showRun() {
 }
 
 /* ---------- Son : tout est synthétisé dans le navigateur ---------- */
-let ac = null, bus = null, verb = null, nbuf = null;
+let ac = null, bus = null, verb = null, nbuf = null, fxOut = null;
 function actx() {
   if (!prefs.sound) return null;
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-      bus = ac.createGain(); bus.gain.value = .9; bus.connect(comp).connect(ac.destination);
+      fxOut = ac.createGain(); fxOut.gain.value = (prefs.ve ?? .5) * 2; fxOut.connect(ac.destination);
+      bus = ac.createGain(); bus.gain.value = .9; bus.connect(comp).connect(fxOut);
       // petite salle de casino : réverbération courte générée
       const len = ac.sampleRate * 1.4, ir = ac.createBuffer(2, len, ac.sampleRate);
       for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
@@ -2560,6 +2581,397 @@ const SFX = {
 function tone(f, d = .09, type = 'triangle', vol = .07) { osc(f, d, type, vol); }
 const chord = fs => fs.forEach((f, i) => osc(f, .45, 'triangle', .04, i * .07));
 window.SFX = SFX; window.__sfxReset = () => { ac = null; };
+
+/* ---------- Bande-son ----------
+   Trois disques (latin, jazz, électro) joués en direct : les instruments sont calculés au lancement (aucun fichier audio),
+   puis un séquenceur les joue mesure par mesure selon ce qui se passe à l'écran.
+   Tout est en notes blanches (ré dorien, do majeur), donc accordé aux sons du jeu ; les Trous noirs passent en ré phrygien.
+   Les solos de jazz sont improvisés : ils ne sont jamais deux fois les mêmes.
+   La percussion est celle de la table : jetons (shaker), carte claquée (caisse claire), bille de roulette (relances).
+   Ne lit que run, ui et prefs : une nouvelle scène plein écran n'a qu'à appeler MUS.hush(secondes) pour avoir le silence. */
+const MUSON = false; // musiques refusées à l'écoute : coupées en attendant les nouvelles
+const MUS = (() => {
+  const B = {}, SR = 32000, TAU = Math.PI * 2;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, sg = () => rnd() * 2 - 1;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  /* --- fabrication des instruments --- */
+  // une partielle qui s'éteint : oscillateur récursif, bien plus rapide que Math.sin
+  const part = (o, f, amp, dec, sr = SR, ph = 0, a0 = 0) => {
+    if (f > sr * .46) return; const w = TAU * f / sr, c = Math.cos(w), s = Math.sin(w), k = Math.exp(-dec / sr); let x = Math.sin(ph) * amp, y = Math.cos(ph) * amp;
+    for (let i = a0; i < o.length; i++) { o[i] += x; const n = (x * c + y * s) * k; y = (y * c - x * s) * k; x = n; } };
+  const bq = (o, type, f, q, sr = SR) => { const w = TAU * f / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w); let b0, b1, b2; const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
+    if (type === 'bp') { b0 = al; b1 = 0; b2 = -al; } else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -1 - c; b2 = b0; } else { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < o.length; i++) { const x = o[i], y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i] = y; } return o; };
+  const env = (o, at, rel, sr = SR) => { const A = Math.max(1, at * sr), R = rel * sr, n = o.length; for (let i = 0; i < n; i++) o[i] *= Math.min(1, i / A, (n - 1 - i) / R); return o; };
+  const nz = (d, dec, sr = SR) => { const o = new Float32Array(d * sr); for (let i = 0; i < o.length; i++) o[i] = sg() * Math.exp(-i / sr * dec); return o; };
+  const mixin = (o, p, g, at = 0, sr = SR) => { const k = Math.round(at * sr); for (let i = 0; i < p.length && i + k < o.length; i++) o[i + k] += p[i] * g; return o; };
+  const sweep = (o, f1, f0, fall, dec, amp, sr = SR) => { let p = 0; for (let i = 0; i < o.length; i++) { const t = i / sr; p += TAU * (f0 + (f1 - f0) * Math.exp(-t * fall)) / sr; o[i] += Math.sin(p) * Math.exp(-t * dec) * amp; } return o; };
+  const drive = (o, g) => { const n = Math.tanh(g); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * g) / n; return o; };
+  const put = (name, o, peak = .9, sr = SR) => { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); const k = peak / (m || 1); for (let i = 0; i < o.length; i++) o[i] *= k;
+    const b = new AudioBuffer({ length: o.length, numberOfChannels: 1, sampleRate: sr }); b.copyToChannel(o, 0); B[name] = b; };
+
+  const TONE = {
+    // piano électrique : marteau clair, corps rond
+    ep: { at: [45, 50, 55, 60, 65, 70, 75], f(m) { const f = hz(m), o = new Float32Array(2.6 * SR), hi = Math.max(0, (m - 45) / 30); let a = 0;
+      const w = TAU * f / SR; for (let i = 0; i < o.length; i++) { const t = i / SR; a = w * i; o[i] = Math.sin(a + (1.5 - hi * .7) * Math.exp(-t * 3.2) * Math.sin(a) + .22 * Math.exp(-t * 16) * Math.sin(a * 14)) * Math.exp(-t * (1.1 + hi)); }
+      part(o, f * 2.003, .1, 2.4); return env(o, .003, .12); } },
+    // vibraphone
+    vib: { at: [64, 69, 74, 79, 84], f(m) { const f = hz(m), o = new Float32Array(2.6 * SR); part(o, f, 1, 1.7); part(o, f * 3.98, .3, 5.5); part(o, f * 9.9, .07, 17); mixin(o, bq(nz(.03, 160), 'bp', 2400, 1.2), .35);
+      for (let i = 0; i < o.length; i++) o[i] *= 1 + .16 * Math.sin(TAU * 5.6 * i / SR) * Math.min(1, i / SR * 3); return env(o, .001, .2); } },
+    // célesta : pour la boutique et l'encaissement
+    cel: { at: [67, 72, 77, 82, 87], f(m) { const f = hz(m), o = new Float32Array(1.6 * SR); part(o, f, 1, 3); part(o, f * 2, .32, 4.5); part(o, f * 3.01, .16, 8); part(o, f * 5.4, .06, 20); return env(o, .002, .15); } },
+    // guitare étouffée
+    gtr: { at: [50, 55, 60, 65, 70, 75], f(m) { const f = hz(m), o = new Float32Array(.62 * SR); for (let h = 1; h < 16; h++) part(o, f * h * (1 + .00012 * h * h), Math.sin(h * Math.PI * .17) / h, 7 + h * 3.2, SR, h); mixin(o, bq(nz(.012, 260), 'bp', 1900, 1), .5); return env(o, .001, .08); } },
+    // basse ronde, un peu de corde
+    bas: { at: [28, 33, 38, 43, 48], f(m) { const f = hz(m), o = new Float32Array(1.5 * SR); for (let h = 1; h < 14; h++) part(o, f * h * (1 + .00006 * h * h), Math.sin(h * Math.PI * .23) / Math.pow(h, .95), 1.5 + h * 1.25, SR); mixin(o, bq(nz(.02, 170), 'lp', 900, .8), .35); return env(drive(put0(o), 1.5), .003, .12); } },
+    // basse des Trous noirs : deux scies qui se frottent, saturées
+    gro: { at: [26, 31, 36, 41], f(m) { const f = hz(m), o = new Float32Array(1.7 * SR); for (const d of [.9945, 1.0055]) for (let h = 1; h < 26; h++) part(o, f * d * h, .5 / h * (1 / (1 + Math.pow(h * f / 520, 2))), .55 + h * .14, SR, h * d); part(o, f, .75, .5); return env(drive(put0(o), 2.2), .006, .16); } },
+    // trompette bouchée
+    tpt: { at: [57, 62, 67, 72, 77, 82], f(m) { const f = hz(m), o = new Float32Array(1.5 * SR), H = []; for (let h = 1; h < 14 && f * h < 9000; h++) { const F = f * h; H.push([h, (.28 + Math.exp(-Math.pow((F - 1500) / 620, 2)) + .5 * Math.exp(-Math.pow((F - 2700) / 700, 2))) / Math.pow(h, .55)]); }
+      let p = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; p += TAU * f / SR * (1 + .0065 * Math.min(1, Math.max(0, t - .16) * 5) * Math.sin(TAU * 5.3 * t) - .012 * Math.exp(-t * 34)); let v = 0; const open = Math.min(1, t * 14); for (const [h, a] of H) v += Math.sin(p * h) * a * Math.pow(open, h * .22); o[i] = v * (.72 + .28 * Math.exp(-t * 5)); } return env(o, .022, .12); } },
+    // orgue de salle
+    org: { at: [57, 62, 67, 72, 77, 82], f(m) { const f = hz(m), o = new Float32Array(1.5 * SR); [[.5, .5], [1, 1], [1.5, .42], [2, .55], [3, .2], [4, .22]].forEach(([k, a], i) => { part(o, f * k, a, .15, SR, i); part(o, f * k * 1.0035, a * .55, .15, SR, i * 2); }); mixin(o, bq(nz(.008, 300), 'hp', 2500, .7), .3); return env(o, .006, .07); } },
+    // section de cuivres, pour les coups d'éclat
+    brs: { at: [50, 55, 60, 65, 70, 75], f(m) { const f = hz(m), o = new Float32Array(.75 * SR); for (const d of [.995, 1.001, 1.006]) for (let h = 1; h < 15; h++) { part(o, f * d * h, 1 / h, 2.2 + h * .75, SR, h * d * 3); } for (let i = 0; i < 700; i++) o[i] *= .35 + .65 * i / 700; return env(bq(o, 'lp', 3800, .8), .014, .14); } },
+    // piano de bar
+    pno: { at: [45, 50, 55, 60, 65, 70, 75, 80], f(m) { const f = hz(m), o = new Float32Array(2.2 * SR), d0 = 1.1 + (m - 45) * .035; for (const [dt, g] of [[.9996, 1], [1.0005, .8]]) for (let h = 1; h < 18; h++) { const F = f * dt * h * Math.sqrt(1 + .00035 * h * h); part(o, F, g * Math.sin(h * Math.PI * .124 + .25) / Math.pow(h, 1.05) * Math.exp(-F / 5200), d0 * 2.6 + h * .7, SR, h * dt * 2); if (h < 7) part(o, F, g * .32 / Math.pow(h, 1.4), d0 * .6, SR, h * 1.3); } mixin(o, bq(nz(.03, 130), 'bp', 700, .8), .28); return env(o, .0015, .15); } },
+    // contrebasse pincée
+    ctb: { at: [28, 33, 38, 43, 48], f(m) { const f = hz(m), o = new Float32Array(1.2 * SR); let p = 0; const H = []; for (let h = 1; h < 11; h++) H.push([h, [1, .85, .42, .3, .2, .13, .09, .07, .05, .04][h - 1], 1.9 + h * 1.5]);
+      for (let i = 0; i < o.length; i++) { const t = i / SR; p += TAU * f / SR * (1 - .011 * Math.exp(-t * 40)); let v = 0; for (const [h, a, d] of H) v += Math.sin(p * h + h * .4) * a * Math.exp(-t * d); o[i] = v; } mixin(o, bq(nz(.035, 95), 'bp', 850, .8), 1.1); return env(o, .005, .12); } },
+    // clarinette
+    cla: { at: [57, 62, 67, 72, 77, 82], f(m) { const f = hz(m), o = new Float32Array(1.6 * SR), H = [[1, 1], [2, .06], [3, .42], [4, .06], [5, .2], [6, .05], [7, .1], [9, .05]].filter(([h]) => f * h < 9000); let p = 0; const br = bq(nz(1.6, .4), 'bp', 2600, .8);
+      for (let i = 0; i < o.length; i++) { const t = i / SR, op = Math.min(1, t * 16); p += TAU * f / SR * (1 + .0045 * Math.min(1, Math.max(0, t - .2) * 4) * Math.sin(TAU * 5.1 * t)); let v = 0; for (const [h, a] of H) v += Math.sin(p * h) * a * Math.pow(op, 1 + h * .25); o[i] = v + br[i] * .035; } return env(o, .018, .1); } },
+    // synthés du disque électro : accord, basse, perle, chant
+    saw: { at: [50, 55, 60, 65, 70, 75], f(m) { const f = hz(m), o = new Float32Array(1.3 * SR); for (const d of [.992, .998, 1.003, 1.009]) for (let h = 1; h < 16; h++) part(o, f * d * h, 1 / h, .8 + h * .5, SR, h * d * 5); return env(o, .004, .15); } },
+    sbs: { at: [28, 33, 38, 43, 48], f(m) { const f = hz(m), o = new Float32Array(.9 * SR); for (let h = 1; h < 24; h++) part(o, f * h, (h % 2 ? 1 : .55) / h, 1.6 + h * 1.5, SR); part(o, f, .5, 1.2); return env(drive(put0(o), 1.8), .003, .08); } },
+    arp: { at: [62, 67, 72, 77, 82, 87], f(m) { const f = hz(m), o = new Float32Array(.7 * SR); for (const d of [.998, 1.002]) for (let h = 1; h < 14; h += 2) part(o, f * d * h, 1 / h, 5 + h * 2.6, SR, h * d); return env(o, .002, .1); } },
+    led: { at: [62, 67, 72, 77, 82], f(m) { const f = hz(m), o = new Float32Array(1.5 * SR); let p = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; p += TAU * f / SR * (1 + .006 * Math.min(1, Math.max(0, t - .18) * 5) * Math.sin(TAU * 5.8 * t) - .03 * Math.exp(-t * 45)); const b = .25 + .75 * Math.exp(-t * 4); let v = 0; for (let h = 1; h < 8 && f * h < 9000; h++) v += Math.sin(p * h) / Math.pow(h, 1.1) * Math.pow(b, h * .4); o[i] = v; } return env(o, .006, .1); } },
+    // nappe
+    pad: { sr: 16000, at: [48, 54, 60, 66, 72], f(m) { const sr = 16000, f = hz(m), o = new Float32Array(5.2 * sr); for (const d of [.9955, 1, 1.0048]) for (let h = 1; h < 8; h++) part(o, f * d * h, 1 / Math.pow(h, 1.7), .1, sr, h * d * 9); return env(o, .7, 1.2, sr); } },
+  };
+  function put0(o) { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] /= m || 1; return o; }
+  const DRUM = {
+    kick() { const o = new Float32Array(.34 * SR); sweep(o, 165, 50, 34, 11, 1); mixin(o, bq(nz(.01, 350), 'lp', 3500, .7), .5); return env(drive(o, 1.4), .001, .05); },
+    boum() { const o = new Float32Array(.9 * SR); sweep(o, 150, 38, 21, 4.6, 1); mixin(o, bq(nz(.05, 80), 'lp', 1400, .7), .7); return env(drive(o, 2), .001, .2); },
+    // carte claquée sur le feutre
+    carte() { const o = new Float32Array(.24 * SR); [0, .009, .019].forEach((t, i) => mixin(o, bq(nz(.2, i < 2 ? 190 : 32), 'bp', 1500 + i * 350, .8), [.6, .7, 1][i], t)); sweep(o, 260, 185, 60, 34, .35); return env(o, .001, .05); },
+    caisse() { const o = new Float32Array(.6 * SR); mixin(o, bq(nz(.6, 9), 'bp', 1900, .5), 1.2); sweep(o, 240, 150, 40, 15, .8); return env(drive(o, 1.8), .001, .1); },
+    // jetons d'argile secoués
+    jeton() { const o = new Float32Array(.075 * SR); mixin(o, bq(nz(.07, 75), 'bp', 6200, .9), 1); [3400, 5150, 7300].forEach((f, i) => part(o, f, [.22, .16, .1][i], 95 + i * 20)); return env(o, .004, .02); },
+    jetons() { const o = new Float32Array(.9 * SR); for (let i = 0; i < 16; i++) { const t = .7 * Math.pow(rnd(), 1.7), c = new Float32Array(.05 * SR), f = 2500 + rnd() * 2600; part(c, f, 1, 110); part(c, f * 1.83, .5, 150); mixin(c, bq(nz(.02, 260), 'bp', 4200, 2), .8); mixin(o, c, .3 + rnd() * .6, t); } return env(o, .001, .1); },
+    // bille qui saute de case en case
+    bille() { const o = new Float32Array(.045 * SR); part(o, 3150, .6, 170); part(o, 5030, .4, 220); mixin(o, bq(nz(.02, 320), 'bp', 4800, 1.6), .8); return env(o, .0005, .01); },
+    ferme() { return env(bq(bq(nz(.07, 62), 'hp', 7600, .8), 'hp', 6500, .7), .001, .015); },
+    ouvre() { return env(bq(bq(nz(.3, 13), 'hp', 7000, .8), 'hp', 6000, .7), .001, .05); },
+    haut() { const o = new Float32Array(.3 * SR); sweep(o, 390, 335, 40, 15, 1); part(o, 335 * 2.1, .16, 34); mixin(o, bq(nz(.015, 260), 'bp', 1600, .8), .5); return env(o, .001, .05); },
+    bas_() { const o = new Float32Array(.4 * SR); sweep(o, 262, 218, 34, 10.5, 1); part(o, 218 * 2.1, .13, 26); mixin(o, bq(nz(.015, 260), 'bp', 1200, .8), .4); return env(o, .001, .05); },
+    claque() { const o = new Float32Array(.14 * SR); mixin(o, bq(nz(.1, 60), 'bp', 2100, 1.1), 1.3); sweep(o, 480, 400, 60, 38, .5); return env(o, .001, .03); },
+    clave() { const o = new Float32Array(.12 * SR); part(o, 2050, 1, 48); part(o, 1240, .4, 60); return env(o, .0006, .03); },
+    cloche() { const o = new Float32Array(.32 * SR); for (const [f, a] of [[562, .8], [845, 1]]) for (let h = 1; h < 9; h += 2) part(o, f * h, a / h, 13 + h * 4); return env(bq(o, 'bp', 1100, .5), .001, .05); },
+    gerbe() { const o = bq(nz(1.7, 2.6), 'hp', 4200, .7); mixin(o, bq(nz(1.2, 4), 'bp', 7800, 1), .7); return env(o, .002, .3); },
+    ride() { const o = new Float32Array(1.1 * SR); [2890, 3710, 4630, 5870, 7240, 9130].forEach((f, i) => { part(o, f, .16, 5 + i * 1.2, SR, i); part(o, f * 1.017, .1, 7 + i, SR, i * 2); }); mixin(o, bq(nz(.9, 6), 'hp', 7000, .7), .35); mixin(o, bq(nz(.02, 200), 'bp', 5200, 1.5), 1.1); return env(o, .0008, .2); },
+    balai() { const o = bq(nz(.42, 0), 'bp', 3300, .45), n = o.length; for (let i = 0; i < n; i++) o[i] *= Math.pow(Math.sin(Math.PI * Math.pow(i / n, .7)), 1.6); return o; },
+    pied() { const o = bq(nz(.09, 48), 'hp', 5200, .8); return env(mixin(o, bq(nz(.02, 200), 'bp', 900, 1), .5), .001, .02); },
+    toms() { const o = new Float32Array(1 * SR); sweep(o, 120, 64, 16, 5, 1); mixin(o, bq(nz(.12, 38), 'lp', 900, .8), 1); return env(drive(o, 1.5), .001, .2); },
+  };
+  const ZONE = {}; // instrument → notes calculées
+  const jobs = []; let built = false;
+  for (const k in TONE) { const T = TONE[k]; ZONE[k] = T.at; for (const m of T.at) jobs.push(() => put(k + m, T.f(m), .8, T.sr || SR)); }
+  for (const k in DRUM) jobs.push(() => put(k, DRUM[k](), .9));
+  // par petites tranches, pour ne jamais gêner une animation
+  const warm = () => { const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 45 }) : f => setTimeout(() => f(null), 30);
+    const go = d => { do jobs.shift()?.(); while (jobs.length && d && !d.didTimeout && d.timeRemaining() > 12); if (jobs.length) idle(go); else built = true; }; idle(go); };
+  const buildAll = () => { while (jobs.length) jobs.shift()(); built = true; };
+
+  /* --- partition --- */
+  const CH = { // basse, quinte, septième, accord du piano, notes de l'arpège
+    Dm: [38, 45, 48, [53, 57, 60, 64], [62, 65, 69, 72, 76]], G: [43, 38, 41, [53, 57, 59, 64], [62, 65, 67, 71, 76]], F: [41, 36, 40, [52, 57, 60, 67], [60, 65, 69, 72, 76]], Em: [40, 47, 38, [55, 59, 62, 67], [64, 67, 71, 74, 76]],
+    Am: [33, 40, 43, [55, 59, 60, 64], [64, 67, 69, 72, 76]], Gs: [43, 38, 41, [53, 57, 60, 64], [62, 65, 67, 72, 74]], C: [36, 43, 47, [52, 55, 59, 62], [60, 64, 67, 71, 74]],
+    d: [38, 45, 36, [50, 53, 57, 62], [62, 65, 69, 74, 77]], Eb: [39, 34, 38, [51, 55, 58, 62], [63, 67, 70, 74, 79]], c: [36, 43, 34, [51, 55, 58, 62], [60, 63, 67, 70, 75]], g: [31, 38, 41, [50, 53, 58, 62], [62, 67, 70, 74, 77]],
+    A7: [33, 40, 43, [55, 58, 61, 65], [64, 67, 70, 73, 76]], Gm: [43, 38, 41, [53, 57, 58, 62], [62, 65, 67, 70, 74]], C7: [36, 43, 46, [52, 57, 58, 62], [60, 64, 67, 70, 74]], D7: [38, 45, 48, [54, 59, 60, 64], [62, 66, 69, 72, 76]],
+  };
+  const T = s => s.trim().split(/\s+/).map(x => { const [p, m, l] = x.split(':'); return [+p, +m, +l]; });
+  const AIR = {
+    a: T('0:69:2.5 3:74:2.5 6:77:3.5 10:76:1.5 12:74:4 18:72:1.5 20:74:3.5 24:71:6 32:69:2.5 35:74:2.5 38:77:3.5 42:79:1.5 44:81:5 50:79:1.5 52:77:2 55:76:2.5 58:74:1.5 60:76:4'),
+    b: T('0:81:3.5 4:79:1.5 6:76:7 18:79:3.5 22:76:1.5 24:74:7 32:76:3.5 36:74:1.5 38:72:7 50:74:1.5 52:76:1.5 54:79:3 58:81:6'),
+    c: T('6:81:1.5 8:79:1.5 10:77:1.5 12:74:5 38:77:1.5 40:76:1.5 42:74:1.5 44:69:5 56:71:1.5 58:74:1.5 60:76:4'),
+    s: T('4:81:4 8:79:8 22:76:2 24:79:8 36:77:4 40:76:8 54:74:2 56:71:8 68:76:4 72:74:8 86:72:2 88:76:8 96:74:3 99:77:3 102:81:9 116:79:4 120:76:8'),
+    n: T('0:69:2.5 3:74:2.5 6:77:3.5 10:75:1.5 12:74:4 18:72:1.5 20:74:3.5 24:70:7 32:69:2.5 35:74:2.5 38:77:3.5 42:79:1.5 44:80:5 50:79:1.5 52:77:2 55:75:2.5 58:74:1.5 60:75:4'),
+    p: T('0:72:2 3:76:2 6:79:4 12:81:3 16:79:2 19:76:2 22:74:4 34:76:2 38:79:2 42:83:2 46:84:6 54:81:2 58:79:5'),
+    o: T('4:69:3 8:74:7 20:72:3 24:76:7 36:77:3 40:76:3 44:72:5 52:74:10'),
+  };
+  // jazz : douze pas par mesure (triolets), phrases de huit mesures
+  const JAIR = {
+    A: T('2:69:1 3:74:2 5:76:1 6:77:4 11:76:4 17:74:1 18:71:3 21:74:2 26:67:1 27:72:2 29:74:1 30:76:4 35:74:4 41:72:1 42:69:5 50:69:1 51:74:2 53:76:1 54:77:4 59:81:4 65:79:1 66:77:2 68:74:1 69:71:2 72:74:2 74:72:7 87:73:2 89:76:1 90:79:2 92:82:1 93:81:3'),
+    B: T('0:74:5 5:70:1 6:74:5 12:76:3 15:74:2 17:70:1 18:72:5 24:69:9 39:72:2 41:77:1 42:81:6 48:79:5 53:76:1 54:79:5 60:78:5 65:74:1 66:72:5 72:74:10 87:71:2 89:74:1 90:77:2 92:79:1 93:81:2'),
+    N: T('2:69:1 3:74:2 5:75:1 6:77:6 17:75:1 18:74:5 26:74:1 27:77:2 29:79:1 30:80:6 41:79:1 42:77:2 44:75:1 45:74:3 50:69:1 51:74:2 53:75:1 54:77:6 65:79:1 66:80:3 69:79:2 71:75:1 72:74:8 87:70:2 89:72:1 90:75:4'),
+    S: T('3:76:5 8:74:1 9:71:7 21:72:2 23:76:1 24:77:8 33:76:2 35:74:1 36:71:8 51:79:4 56:78:1 57:76:6 69:73:3 72:77:8 81:76:2 83:74:1 84:72:9'),
+    P: T('0:76:2 2:79:1 3:81:3 8:79:1 9:76:3 14:74:1 15:76:2 17:72:5 26:74:1 27:77:2 29:81:1 30:79:5 39:77:2 41:74:1 42:71:4 48:76:2 50:79:1 51:81:3 56:84:1 57:83:3 62:79:1 63:76:5 75:77:2 77:76:1 78:74:3 84:71:5 90:74:3'),
+  };
+  const JRIFF = T('0:38:2.4 3:38:1.6 5:41:1 6:44:4 11:43:3 15:41:1.8 17:39:1 18:38:4 23:36:1');
+  const NAIR = {
+    a: T('0:72:2 3:76:2 6:81:3.5 10:79:2 12:76:3 18:74:2 20:76:1.5 22:79:6 32:71:2 35:74:2 38:79:3.5 42:76:2 44:74:3 50:72:1.5 52:74:1.5 54:76:7'),
+    b: T('0:84:3 3:81:3 6:79:5 14:76:1.5 16:79:3 19:76:3 22:74:6 32:76:3 35:79:3 38:83:5 46:81:1.5 48:79:3 51:81:3 54:84:7'),
+    n: T('0:74:3 6:75:2 8:77:3 14:74:2 18:72:2 22:70:3 26:74:4 32:74:3 38:77:2 40:80:3 46:79:2 50:77:2 54:75:3 58:74:4'),
+    s: T('4:76:3 8:79:5 22:77:2 24:74:6 36:74:3 40:71:6 54:72:2 58:76:6'),
+  };
+  // riff des Trous noirs, deux mesures : pas, note, durée
+  const RIFF = T('0:38:2.5 3:38:2 6:41:2 8:39:3 12:38:1.5 14:36:2 16:38:2.5 19:38:2 22:44:1.8 24:43:2 26:41:2 28:39:2 30:36:2');
+  const P = s => [...s].map(c => c === '.' ? 0 : +c / 9);
+  const R4 = (a, b = a, c = a, d = b) => [a, b, c, d].map(P);
+  // batterie : quatre mesures par motif ; [seuil de tension, motifs]
+  const KIT = {
+    groove: { kick: [0, R4('9..4..8...7.....', '9..4..8...7..5..')], carte: [0, R4('....8.......9...', '....8.......9..3')], jeton: [0, R4('6253635262536352')], haut: [.2, R4('....6.......2...', '....6....3......')], bas_: [.2, R4('2.2.....2...8.8.')],
+      ferme: [.42, R4('..7...7...7...7.')], clave: [.3, R4('7.....7.....7...', '....7...7.......')], cloche: [.62, R4('7...5...7...5.4.')], claque: [.5, R4('.......5........', '...5...........5')] },
+    presse: { kick: [0, R4('9...9...9...9..6')], ferme: [0, R4('3472347234723472')] }, // s'ajoute au-delà de .8
+    bossa: { kick: [0, R4('6......46......4')], clave: [0, R4('6.....5.....6...', '....6.....5.....')], jeton: [0, R4('4132413241324132')], bas_: [0, R4('............5.4.')], haut: [0, R4('....3...........', '..........3.....')] },
+    marche: { kick: [0, R4('9.....7...6.....')], jeton: [0, R4('5243524352435243')], clave: [0, R4('6.....6.....6...', '....6...6.......')], bas_: [0, R4('............7.7.')] },
+    trou: { boum: [0, R4('9.....8.........', '9.....8....5....')], caisse: [0, R4('........9.......', '........9......4')], toms: [.25, R4('...6.......7..6.', '...6......7.7.7.')], bille: [0, R4('5.3.4.3.5.3.4.3.')], ferme: [.45, R4('..7...7...7...74')], jeton: [.6, R4('6253635262536352')], cloche: [.85, R4('7...7...7...7...')] },
+  };
+  Object.assign(KIT, {
+    club: { kick: [0, R4('9...9...9...9...')], carte: [.25, R4('....8.......8...', '....8.......8..3')], ouvre: [.4, R4('..8...8...8...8.')], ferme: [.3, R4('5.3.5.3.5.3.5.33')], jeton: [.55, R4('3454345434543454')], claque: [.6, R4('...5..4....5..4.')], cloche: [.85, R4('..6..6..6..6..6.')] },
+    sas: { kick: [0, R4('9...9...9...9...')], ferme: [0, R4('..5...5...5...5.')], jeton: [0, R4('3.4.3.4.3.4.3.4.')] },
+    nuit: { kick: [0, R4('8.....5...6.....', '8.....5..56.....')], carte: [0, R4('....6.......6...')], ferme: [0, R4('4.3.4.3.4.3.4.33')], bille: [0, R4('.......3.....2..')] },
+    acier: { boum: [0, R4('9...9...9...9...')], caisse: [.2, R4('....6.......6...')], ferme: [.25, R4('..7...7...7...7.')], bille: [0, R4('5..5..5..5..5.5.')], jeton: [.5, R4('4454445444544454')], toms: [.6, R4('...........6..7.', '......6....6.7.7')] },
+  });
+  const COMP = [[[0, 2.2], [3, 1.4], [6, 3.4], [11, 1.2], [14, 1.6]], [[2, 1.4], [6, 2.6], [10, 3.4]]];
+  // tempo, batterie, grille d'accords (une par mesure), air par tranche de phrase
+  const COMMUN = { guet: { bpm: 104, kit: 'guet', g: 'd d Eb Eb', a: '....' }, over: { bpm: 72, kit: '', g: 'Dm Am F Gs', a: 'o...' } };
+  const LAT = 'Dm G Dm G Dm G Dm G ', LB = 'F Em Am Gs F Em Am Gs', JA = 'Dm G C Am Dm G C A7 ', JB = 'Gm C7 F F Am D7 Gs G ', NA = 'F G Em Am F G Em Am ', NB = 'Dm Em F G Dm Em F Gs';
+  const SETS = {
+    latin: {
+      home: { bpm: 106, kit: 'groove', g: LAT + LB, a: '.abb' }, select: { bpm: 106, kit: 'marche', g: 'Dm G Dm G F Em Dm Gs', a: '....' },
+      round: { bpm: 108, kit: 'groove', g: LAT + LAT + LB + ' Dm G Dm G F Em Dm Gs', a: '.aa.bbc.' }, boss: { bpm: 104, kit: 'trou', g: 'd d Eb d d d Eb c d Eb d c d Eb d c g Eb d c g Eb d d', a: '..nn..' },
+      cash: { bpm: 108, kit: 'marche', g: 'F G C Am F G C C', a: 'p.p.' }, shop: { bpm: 98, kit: 'bossa', g: 'F Em Dm G C Am Dm Gs', a: 's...', long: 1 }, victory: { bpm: 112, kit: 'groove', g: 'F G C Am F G C C Dm G Dm G F Em Dm Gs', a: 'p.a.' },
+    },
+    jazz: { // air : une lettre pour huit mesures, * = solo improvisé
+      home: { bpm: 132, g: JA + JA + JB + JA, a: 'AABA*' }, select: { bpm: 126, g: JA, a: '.' }, round: { bpm: 142, g: JA + JA + JB + JA, a: 'AABA****' },
+      boss: { bpm: 126, g: 'd d Eb d d d Eb c d Eb d c d Eb d c', a: '.N' }, cash: { bpm: 142, g: 'C Am Dm G Em A7 Dm G', a: 'P' }, shop: { bpm: 84, g: 'C Am Dm G Em A7 Dm Gs', a: 'S*' }, victory: { bpm: 160, g: 'C Am Dm G Em A7 Dm G ' + JA, a: 'PA' },
+    },
+    electro: {
+      home: { bpm: 116, kit: 'club', g: NA + NA, a: '.a.b' }, select: { bpm: 116, kit: 'sas', g: NA, a: '....' }, round: { bpm: 118, kit: 'club', g: NA + NA + NB + ' ' + NA, a: '.aab..ba' }, boss: { bpm: 122, kit: 'acier', g: 'd d d d Eb Eb d c d Eb d c d Eb d c', a: '..nn' },
+      cash: { bpm: 118, kit: 'sas', g: 'F G Em Am F G C C', a: 'b...' }, shop: { bpm: 88, kit: 'nuit', g: 'F Em Dm Am', a: '.s' }, victory: { bpm: 122, kit: 'club', g: NA, a: 'ab' },
+    },
+  };
+  for (const k in SETS) { Object.assign(SETS[k], COMMUN); for (const n in SETS[k]) if (typeof SETS[k][n].g === 'string') SETS[k][n].g = SETS[k][n].g.trim().split(' '); }
+
+  /* --- table de mixage --- */
+  const STRIP = { // volume, place, réverbération, écho
+    kick: [.5, 0, 0, 0], boum: [0.5, 0, .06, 0], carte: [.27, .06, .14, 0], caisse: [.34, 0, .3, 0], jeton: [0.25, -.38, .05, 0], jetons: [0.24, .3, .25, .1], bille: [0.22, 0, .1, .1], ferme: [0.18, .32, .02, 0], ouvre: [0.15, .32, .05, 0],
+    haut: [.2, -.28, .12, 0], bas_: [.24, -.22, .12, 0], claque: [0.2, -.3, .15, 0], clave: [0.14, .4, .22, .05], cloche: [0.08, .24, .1, 0], gerbe: [.075, -.1, .2, 0], toms: [.36, .1, .22, 0],
+    bas: [.44, 0, 0, 0], gro: [0.31, 0, .03, 0], ep: [.17, 0, .16, 0], gtr: [0.21, .45, .16, .3], vib: [.2, .12, .26, .16], cel: [0.2, .15, .3, .2], tpt: [.14, .1, .26, .14], org: [0.14, .12, .2, .1], brs: [.11, -.12, .2, 0], pad: [.055, 0, .25, 0],
+    pno: [0.3, -.16, .16, 0], ctb: [0.44, .04, .05, 0], cla: [0.11, .2, .24, .1], ride: [0.13, .34, .1, 0], balai: [0.11, -.2, .12, 0], pied: [0.12, .3, .04, 0], saw: [0.16, 0, .16, .06], sbs: [0.24, 0, 0, 0], arp: [0.12, -.3, .2, .34], led: [0.18, .08, .22, .2],
+  };
+  const POMPE = ['saw', 'sbs', 'pad', 'arp', 'gro']; // s'effacent sous la grosse caisse électro
+  function desk(c) {
+    const D = { c, s: {}, live: new Set() }, G = v => { const g = c.createGain(); g.gain.value = v; return g; };
+    D.duck = G(1); D.lp = c.createBiquadFilter(); D.lp.type = 'lowpass'; D.lp.frequency.value = 18000; D.lp.Q.value = .4; D.cut = G(1); D.vol = G(1);
+    const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 2.5; cp.attack.value = .012; cp.release.value = .16; cp.knee.value = 12;
+    D.sum = G(1); D.sum.connect(D.cut).connect(D.lp).connect(D.duck).connect(cp).connect(D.vol).connect(c.destination);
+    const n = Math.round(c.sampleRate * 1.7), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { y += (sg() - y) * (.75 - .55 * i / n); d[i] = y * Math.pow(1 - i / n, 3.4) * (i < 500 ? i / 500 : 1); } }
+    const rv = c.createConvolver(); rv.buffer = ir; D.rv = G(1); D.rv.connect(rv).connect(D.sum);
+    D.dl = G(1); D.dt = c.createDelay(1); D.dt.delayTime.value = .41; const fb = G(.34), dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 2600; D.dl.connect(D.dt).connect(dl).connect(D.sum); dl.connect(fb).connect(D.dt); dl.connect(D.rv);
+    D.pump = G(1); D.pump.connect(D.sum);
+    for (const k in STRIP) { const [v, p, r, e] = STRIP[k], g = G(v), pn = c.createStereoPanner ? c.createStereoPanner() : null; let o = g; if (pn) { pn.pan.value = p; o = g.connect(pn); } o.connect(POMPE.includes(k) ? D.pump : D.sum); if (r) { const x = G(r); o.connect(x).connect(D.rv); } if (e) { const x = G(e); o.connect(x).connect(D.dl); } D.s[k] = { g, pn }; }
+    // le piano tangue doucement de gauche à droite
+    if (D.s.ep.pn) { const l = c.createOscillator(), a = G(.42); l.frequency.value = 4.6; l.connect(a).connect(D.s.ep.pn.pan); l.start(); }
+    return D;
+  }
+  function hit(D, name, t, v, rate = 1, dur = 0, pan) {
+    const b = B[name], z = D.s[name] || D.s[name.replace(/\d+$/, '')]; if (!b || v <= 0) return;
+    const c = D.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g);
+    let o = g; if (pan != null && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; o = g.connect(p); } o.connect(z.g); s.start(t);
+    if (dur) { const e = t + dur; g.gain.setValueAtTime(v, e); g.gain.setTargetAtTime(0, e, .035); s.stop(e + .3); }
+    s.t0 = t; D.live.add(s); s.onended = () => { D.live.delete(s); o.disconnect(); };
+  }
+  function note(D, ins, m, t, v, dur) { let z = ZONE[ins][0]; for (const k of ZONE[ins]) if (Math.abs(k - m) < Math.abs(z - m)) z = k; hit(D, ins + z, t, v, Math.pow(2, (m - z) / 12), dur); }
+
+  /* --- séquenceur --- */
+  const LEADS = ['vib', 'tpt', 'org', 'cel'], JLEADS = ['cla', 'vib', 'tpt', 'pno'];
+  const newSeq = () => ({ sc: null, disc: '', step: 0, bar: 0, t: 0, bpm: 108, I: .3, q: .14, solo: null, sp: 0 });
+  const chordOn = (D, ins, ms, tt, v, d) => ms.forEach((m, i) => note(D, ins, m, tt + i * .004, v * (i === ms.length - 1 ? 1 : .82), d));
+  // st : { sc, disc, i (tension 0 à 1), sec (secteur), id (trou noir) }
+  function tick1(D, S, st) {
+    const disc = SETS[st.disc] ? st.disc : 'latin', N0 = S.N || 16;
+    if ((S.sc !== st.sc || S.disc !== disc) && (S.step % (N0 / 2) === 0 || S.sc === null)) { // changement d'ambiance : au demi-temps fort suivant
+      const from = S.sc; S.sc = st.sc; S.disc = disc; S.N = disc === 'jazz' && !COMMUN[st.sc] ? 12 : 16; S.step = 0; S.solo = null; S.I = st.i; S.bpm = SETS[disc][st.sc].bpm;
+      S.bar = st.sc !== 'round' ? 0 : disc === 'jazz' ? [0, 32, 16][(st.orb || 0) % 3] : [2, 14, 2][(st.orb || 0) % 3];
+      D.pump.gain.cancelScheduledValues(S.t); D.pump.gain.setTargetAtTime(1, S.t, .05);
+      if (from && ['round', 'boss', 'cash', 'victory'].includes(st.sc)) { hit(D, disc === 'jazz' ? 'ride' : 'gerbe', S.t, 1); hit(D, 'jetons', S.t, 1); }
+    }
+    const sc = SETS[disc][S.sc], N = S.N, s = S.step % N; if (s === 0) S.I += (st.i - S.I) * .7;
+    const I = S.I, up = S.sc === 'round' ? 8 : S.sc === 'boss' ? 6 : 0, q = S.q = 60 / (S.bpm + up * Math.max(0, I - .5) * 2) / (N / 4);
+    if (s === 0) D.dt.delayTime.setValueAtTime(Math.min(.99, q * (N === 12 ? 2 : 3)), S.t);
+    (N === 12 ? jazz : disc === 'electro' && !COMMUN[S.sc] ? electro : latin)(D, S, st, sc, s, S.bar, S.t, q, I);
+    S.t += q; S.step++; if (S.step % N === 0) S.bar++;
+  }
+  // la bille ralentit autour de la cuvette et tombe sur le premier temps
+  function roule(D, t, len) { let x = 0, d = .034; const L = []; while (x < len - .05) { L.push(x); x += d; d *= 1.088; } const k = (len - .03) / x; L.forEach((y, i) => hit(D, 'bille', t + y * k, .25 + .55 * y / len, 1 - .12 * y / len, 0, Math.sin(i * .62) * .85)); hit(D, 'jetons', t + len, .55); }
+  const V = v => v * (.93 + Math.random() * .14), mod = (a, n) => ((a % n) + n) % n;
+
+  function latin(D, S, st, sc, s, bar, t, q, I) {
+    const sw = s % 2 ? q * .16 : 0, at = d => t + sw + (Math.random() - .5) * .004 + (d || 0);
+    const ch = CH[sc.g[bar % sc.g.length]], nx = CH[sc.g[(bar + 1) % sc.g.length]], b4 = bar % 4, sect = sc.a[(bar >> 2) % sc.a.length], b8 = bar % 8;
+    const last = b8 === 7, brk = S.sc === 'round' && I < .8 && bar % 32 === 31, dark = S.sc === 'boss';
+    // batterie
+    const kit = KIT[sc.kit]; if (kit) for (const n in kit) { const [th, p] = kit[n], v = p[b4][s]; if (!v || I < th - .001) continue; if (brk && n !== 'jeton' && s > 3) continue;
+      hit(D, n, at(), V(v) * Math.min(1, .72 + (I - th)), n === 'jeton' ? .96 + (S.step * 7 % 5) * .02 : 1, 0, n === 'bille' ? Math.sin(S.step / 16 * TAU) * .8 : null); }
+    if (I > .8 && sc.kit === 'groove') for (const n in KIT.presse) { const v = KIT.presse[n][1][b4][s]; if (v) hit(D, n, at(), V(v) * .8); }
+    if (sc.kit === 'groove' && I > .3 && b4 === 1 && s === 14) hit(D, 'ouvre', at(), .8);
+    if (last && s === 0 && (sc.kit === 'groove' || dark)) roule(D, t, q * 16);
+    if (last && s >= 12 && I > .55 && !dark) hit(D, s % 2 ? 'haut' : 'bas_', at(), .7);
+    if (last && s >= 10 && dark) hit(D, 'toms', at(), .3 + (s - 10) * .1, 1 + (s % 2) * .2);
+    if (sc.kit === 'groove' && bar % 8 === 0 && s === 0 && bar && I > .4) hit(D, 'gerbe', t, .5);
+    // basse
+    if (dark || S.sc === 'guet') {
+      const r = (bar % 2) * 16 + s, base = ch[0], root = base === 38 ? 0 : base - 38; // le riff suit l'accord
+      if (dark) { for (const [p, m, l] of RIFF) if (p === r) { const mm = m + root; note(D, 'gro', mm < 29 ? mm + 12 : mm, at(), V(p % 8 ? .8 : 1), l * q); if (I > .7 && p % 4 === 0) note(D, 'bas', mm + 12, at(), .35, l * q * .8); } }
+      else { if (s === 0 && bar % 2 === 0) note(D, 'gro', base, t, .75, q * 28); if (s === 0 || s === 6) hit(D, 'boum', at(), s ? .3 : .5); if (s % 2 === 0) hit(D, 'bille', at(), s % 4 ? .35 : .55, 1, 0, Math.sin(S.step / 16 * TAU) * .85); }
+    } else if (S.sc === 'over') { if (s === 0) note(D, 'bas', ch[0], t, .5, q * 9); }
+    else if (sc.kit === 'bossa' || sc.kit === 'marche') { const m = sc.kit === 'marche'; for (const [p, x, l, v] of [[0, 0, 5, .85], [6, 1, 1.5, .6], [8, m ? 0 : 1, 5, .75], [14, 0, 1.5, .55]]) if (p === s) note(D, 'bas', p === 14 && b4 % 2 ? nx[1] : ch[x], at(), V(v), l * q); }
+    else if (!(brk && s > 3)) { const o = ch[0] + 12, L = [[0, ch[0], 2.4, 1], [3, ch[0], .9, .5], [6, ch[1], 1.8, .8], [8, o, .7, .45], [10, o, 1.6, .85], [12, ch[2] < ch[0] ? ch[2] + 12 : ch[2], 1.4, .65], [14, nx[0] + (nx[0] > ch[0] ? -2 : 2), 1.6, .8]];
+      for (const [p, m, l, v] of L) if (p === s && (p !== 14 || nx !== ch)) note(D, 'bas', m > 50 ? m - 12 : m, at(), V(v), l * q);
+      if (I > .8 && s % 4 === 2 && s !== 6 && s !== 10 && s !== 14) note(D, 'bas', o > 50 ? o - 12 : o, at(), .5, q * .8); }
+    // piano
+    const chord = (...a) => chordOn(D, ...a);
+    if (sc.kit === 'bossa') { if (s === 0) chord('ep', ch[3], at(), .62, q * 7); if (s === 10) chord('ep', ch[3].slice(1), at(), .38, q * 4); if (s === 0) chord('pad', [ch[3][0], ch[3][2], ch[3][3]], t, .7, q * 14); }
+    else if (S.sc === 'over') { if (s === 0) ch[3].forEach((m, i) => note(D, 'ep', m, t + i * .05, .7, q * 14)); if (s === 0) chord('pad', ch[3].slice(1), t, .45, q * 14); }
+    else if (S.sc === 'guet') { if (s === 0 && bar % 2 === 0) chord('pad', ch[3], t, 1, q * 28); }
+    else if (dark) { if (s === 0 && I > .4) chord('pad', ch[3], t, .7 + I * .5, q * 14); for (const [p, l] of [[3, 1.3], [6, 1.3], [11, 1.8]]) if (p === s && b4 % 2 === 0) chord(I > .55 ? 'brs' : 'ep', ch[3], at(), .75, l * q); if (I > .8 && s === 0 && b4 === 0) chord('brs', ch[3].map(x => x - 0), t, 1, q * 5); }
+    else for (const [p, l] of COMP[bar % 2]) if (p === s && !(brk && s > 6)) chord('ep', ch[3], at(), V(sect === '.' ? .72 : .58), l * q);
+    // cuivres : deux coups à la fin de chaque phrase quand la tension monte
+    if (sc.kit === 'groove' && I > .6 && (last || (b4 === 3 && I > .85)) && (s === 6 || s === 9 || s === 12)) chord('brs', ch[3].map(m => m + 12), at(), s === 12 ? 1 : .8, q * (s === 12 ? 2.4 : 1.1));
+    // guitare : une note toutes les trois doubles croches sur un cycle de cinq, qui tourne contre la mesure comme une orbite
+    if ((sc.kit === 'groove' && I >= .3) || sc.kit === 'marche' || (dark && I > .3)) if (S.step % 3 === 0) note(D, 'gtr', ch[4][(S.step / 3 | 0) * 2 % 5] + (dark ? -12 : 0), at(), V(S.step % 2 ? .5 : .72), q * 2.4);
+    // nappe qui monte d'un degré par mesure : dernier tir
+    if (S.sc === 'round' && I > .8 && s === 0) { note(D, 'pad', [69, 71, 72, 74][b4], t, 1.6, q * 15); note(D, 'pad', [57, 59, 60, 62][b4], t, 1.3, q * 15); }
+    // air
+    const air = AIR[sect]; if (air) { const span = sc.long ? 128 : 64, p = (bar * 16 + s) % (span), calmL = S.sc === 'shop', ins = calmL ? 'cel' : S.sc === 'over' ? 'vib' : S.sc === 'cash' ? 'cel' : dark ? (st.id === 'attracteur' ? 'org' : 'tpt') : S.sc === 'home' ? 'vib' : S.sc === 'victory' ? 'tpt' : LEADS[((st.sec || 1) - 1) % 4];
+      for (const [x, m, l] of air) if (x === p) { const mm = dark ? m - 12 : m; note(D, ins, mm, at(), V(calmL ? .55 : .85), l * q + .05); if (I > .75 && !dark && ins !== 'brs') note(D, 'org', mm - 12, at(), .4, l * q); if (dark && I > .7) note(D, 'vib', mm + 12, at(), .5, l * q); if (S.sc === 'victory') note(D, 'vib', mm, at(), .6, l * q + .2); } }
+  }
+
+  /* --- jazz : contrebasse qui marche, cymbale, balais, piano de bar, thème puis solos improvisés --- */
+  const JC = [[[0, 3], [5, 2]], [[2, 1.5], [8, 3]], [[5, 4]], [[0, 1.5], [6, 1.2], [11, 2]], [[3, 1.5], [8, 1.5]], [[2, 3], [11, 1.5]]];
+  const GAMME = { Dm: 0, G: 0, C: 0, Am: 0, F: 0, Gs: 0, Em: 0, A7: [1, 2, 4, 5, 7, 9, 10], Gm: [0, 2, 4, 5, 7, 9, 10], C7: [0, 2, 4, 5, 7, 9, 10], D7: [0, 2, 4, 6, 7, 9, 11], d: [0, 2, 3, 5, 7, 9, 10], Eb: [0, 2, 3, 5, 7, 8, 10], c: [0, 2, 3, 5, 7, 8, 10], g: [0, 2, 3, 5, 7, 9, 10] }, BLANC = [0, 2, 4, 5, 7, 9, 11];
+  // une phrase de deux mesures : croches en balance dans la gamme, notes de l'accord sur les temps, une note tenue pour finir
+  function phrase(S, g, bar, calm) {
+    const o = [], R = Math.random; let p = S.sp || 72, up = R() < .5 ? 1 : -1; if (R() < (calm ? .45 : .16)) return o;
+    const n0 = (calm ? [3, 5, 6] : [0, 2, 3, 5])[Math.floor(R() * (calm ? 3 : 4))], len = calm ? 4 + R() * 4 : 7 + R() * 9; let x = n0, k = 0;
+    const lo = calm ? 67 : 64, hi = 84;
+    while (x < 22 && k < len) {
+      const c = g[(bar + (x >= 12 ? 1 : 0)) % g.length], sca = GAMME[c] || BLANC, tones = CH[c][4].map(m => m % 12), on = x % 3 === 0, fin = k + 1 >= len || x >= 20;
+      if (R() < .16) up = -up; if (p > hi - 3) up = -1; if (p < lo + 3) up = 1;
+      let m = p + up * (R() < .72 ? 1 : R() < .6 ? 3 : 5), z = 0; const ok = () => (on || fin ? tones : sca).includes(mod(m, 12)); while (!ok() && z++ < 12) m += up;
+      const trip = !calm && R() < .07 && x % 3 === 0 && x < 18; if (trip) { o.push([x, p + 1, .8], [x + 1, p, .8], [x + 2, m, .8]); p = m; x += 3; k += 3; continue; }
+      const long = fin ? 5 : on ? (R() < (calm ? .6 : .14) ? 3 : 2) : 1; o.push([x, m, long * (fin ? 1 : .95)]); p = m; x += long === 5 ? 9 : long; k++;
+    }
+    S.sp = p; return o;
+  }
+  function jazz(D, S, st, sc, s, bar, t, q, I) {
+    const at = () => t + (Math.random() - .5) * .007, cn = sc.g[bar % sc.g.length], ch = CH[cn], nx = CH[sc.g[(bar + 1) % sc.g.length]], dark = S.sc === 'boss', shop = S.sc === 'shop', hush = S.sc === 'select', b8 = bar % 8, last = b8 === 7, sect = sc.a[(bar >> 3) % sc.a.length], R = Math.random;
+    // cymbale, charleston au pied, balais ; tambours pour les Trous noirs
+    if (dark) { const v = [9, 0, 5, 6, 0, 5, 9, 0, 5, 6, 0, 7][s] / 9; if (v) hit(D, 'toms', at(), V(v) * .72, [1, 0, 1.22, 1.22, 0, 1, 1, 0, 1.22, 1.45, 0, 1.22][s]); if (s === 0) hit(D, 'boum', t, .8); if (s === 6 && I > .3) hit(D, 'boum', t, .55); if (I > .45 && (s === 3 || s === 9)) hit(D, 'caisse', at(), .55); if (s % 3 === 0) hit(D, 'bille', at(), .6, 1, 0, Math.sin(S.step / 12 * TAU) * .85); }
+    else { if (s % 3 === 0 && !(I > .7)) hit(D, 'balai', t - (t > .1 ? .06 : 0), V(s % 6 ? 1 : .7), q > .2 ? .7 : 1.15); if (s === 0 || s === 6) hit(D, 'kick', t, shop ? .16 : .24 + I * .25); if (I > .5 && !shop) { if (s === 3 || s === 9) hit(D, 'carte', at(), .35 + I * .4); if (R() < .1 + I * .12 && s % 3 === 2) hit(D, 'claque', at(), .3 + R() * .4); } else if (s === 9 && !shop) hit(D, 'clave', at(), .7); }
+    if (!shop || bar % 2) if ({ 0: 1, 3: 1, 5: 1, 6: 1, 9: 1, 11: 1 }[s] && !(shop && s % 3)) hit(D, 'ride', at(), V([.85, 0, 0, 1, 0, .5, .85, 0, 0, 1, 0, .5][s]) * (shop ? .5 : .75 + I * .4));
+    if (s === 3 || s === 9) hit(D, 'pied', at(), .9);
+    if (!shop && I > .3 && s % 3 !== 1) hit(D, 'jeton', at(), V(s % 3 ? .28 : .5));
+    if (last && s === 0 && !shop && !hush) roule(D, t, q * 12);
+    if (last && s >= 6 && I > .6 && !dark) hit(D, s % 2 ? 'haut' : 'bas_', at(), .75);
+    // contrebasse
+    if (dark) { const r = (bar % 2) * 12 + s, root = ch[0] - 38; for (const [p, m, l] of JRIFF) if (p === r) { const mm = m + root; note(D, 'ctb', mm < 28 ? mm + 12 : mm, at(), 1, l * q); note(D, 'gro', mm < 28 ? mm + 12 : mm, at(), .42 + I * .3, l * q); } }
+    else if (shop || (hush && bar % 2 === 0)) { for (const [p, m, l] of [[0, ch[0], 5.4], [6, ch[1], 4], [11, nx[0] + 1, .9]]) if (p === s) note(D, 'ctb', m, at(), p === 11 ? .45 : .85, l * q); }
+    else if (s % 3 === 0) { // une noire par temps : fondamentale, notes de l'accord, puis un demi-ton avant l'accord suivant
+      const b = s / 3; if (b === 0) { S.w = [ch[0]]; const up = ch[0] < 38 || (ch[0] < 42 && R() < .5), th = ch[4].map(m => m % 12), w = m => { while (!th.includes(mod(m, 12))) m += up ? 1 : -1; return m; }; let a = w(ch[0] + (up ? 3 : -3)), c = w(a + (up ? 3 : -2)); if (c > 50) c -= 12; if (c < 28) c += 12; let n = nx[0]; if (Math.abs(n + 12 - c) < Math.abs(n - c) && n + 12 < 50) n += 12; S.w.push(a, c, n + (n > c ? -1 : 1)); }
+      const m = (S.w && S.w[b]) || ch[0]; note(D, 'ctb', m, at(), V(b % 2 ? .95 : .85), q * 2.75); if (I > .75 && b === 3) note(D, 'ctb', m, t + q * 2, .45, q * .8); }
+    // piano
+    if (shop) { if (s === 0) ch[3].forEach((m, i) => note(D, 'pno', m, t + i * .035, .5, q * 9)); if (s === 8 && bar % 2) chordOn(D, 'pno', ch[3].slice(1).map(m => m + 12), at(), .26, q * 3); if (s === 0) chordOn(D, 'pad', ch[3].slice(1), t, .4, q * 11); }
+    else if (dark) { if (s === 0 && I > .4) chordOn(D, 'pad', ch[3], t, .9, q * 11); if (bar % 4 === 3 || I > .6) for (const p of [5, 11]) if (s === p) chordOn(D, 'brs', ch[3], at(), .95, q * 1.6); if ((s === 2 || s === 8) && bar % 2 === 0) chordOn(D, 'pno', ch[3].map(m => m - 12), at(), .5, q); }
+    else { if (s === 0) S.cp = JC[Math.floor(R() * JC.length)]; for (const [p, l] of S.cp || []) if (p === s) chordOn(D, 'pno', p === 11 ? nx[3] : ch[3], at(), V(sect === '.' ? .72 : .52), l * q); }
+    if (I > .65 && !dark && !shop && (bar % 4 === 3 || I > .9) && (s === 5 || s === 6 || s === 11)) chordOn(D, 'brs', (s === 11 ? nx : ch)[3].map(m => m + 12), at(), s === 5 ? .7 : .95, q * (s === 11 ? 2.5 : 1));
+    if (S.sc === 'round' && I > .8 && s === 0) { note(D, 'pad', [69, 71, 72, 74][bar % 4], t, 1.4, q * 11); }
+    // thème, ou solo
+    const lead = shop ? (sect === '*' ? 'pno' : 'vib') : dark ? (st.id === 'attracteur' ? 'org' : 'tpt') : S.sc === 'home' ? (sect === '*' ? 'vib' : 'cla') : S.sc === 'cash' ? 'vib' : S.sc === 'victory' ? 'tpt' : JLEADS[((st.sec || 1) - 1 + (sect === '*' ? (bar >> 3) : 0)) % 4];
+    const sing = (m, l, v) => { note(D, lead, dark ? m - 12 : lead === 'pno' && m < 72 ? m + 12 : m, at(), v * (lead === 'pno' ? 1.15 : 1), l * q + .03); };
+    if (sect === '*') { if (s === 0 && bar % 2 === 0) S.solo = phrase(S, sc.g, bar, shop); const r = (bar % 2) * 12 + s; for (const [x, m, l] of S.solo || []) if (x === r) sing(m, l, V(shop ? .5 : x % 3 ? .72 : .86)); }
+    else if (JAIR[sect]) { const p = b8 * 12 + s; for (const [x, m, l] of JAIR[sect]) if (x === p) { sing(m, l, shop ? .6 : .85); if ((I > .75 && !dark) || S.sc === 'victory') note(D, 'vib', m, at(), .5, l * q + .1); if (dark && I > .6) note(D, 'cla', m, at(), .6, l * q); } }
+  }
+
+  /* --- électro : grosse caisse droite, tout le reste respire autour d'elle --- */
+  function electro(D, S, st, sc, s, bar, t, q, I) {
+    const at = () => t + (s % 2 ? q * .08 : 0), ch = CH[sc.g[bar % sc.g.length]], dark = S.sc === 'boss', shop = S.sc === 'shop', b4 = bar % 4, last = bar % 8 === 7, sect = sc.a[(bar >> 2) % sc.a.length], cut = last && s >= 8 && !shop;
+    const kit = KIT[sc.kit]; for (const n in kit) { const [th, p] = kit[n], v = p[b4][s]; if (!v || I < th - .001 || (cut && (n === 'kick' || n === 'boum'))) continue; hit(D, n, at(), V(v) * Math.min(1, .75 + (I - th)) * (n === 'boum' ? .75 : 1), 1, 0, n === 'bille' ? Math.sin(S.step / 16 * TAU) * .85 : null);
+      if (n === 'kick' || n === 'boum') { const g = D.pump.gain, lo = shop ? .6 : .28; g.setTargetAtTime(lo, t, .006); g.setTargetAtTime(1, t + .07, q * (shop ? 1.6 : 1)); } }
+    if (last && s === 0 && !shop) roule(D, t, q * 16);
+    if (bar && bar % 8 === 0 && s === 0 && !shop) hit(D, 'gerbe', t, .8);
+    if (cut && I > .5) hit(D, 'carte', at(), .25 + (s - 8) * .07);
+    // basse
+    if (dark) { if (s % 4 > 1 || (s % 4 === 1 && I > .7)) note(D, 'gro', ch[0] + (s === 14 && b4 === 3 ? 6 : 0), at(), s % 4 === 2 ? 1 : .8, q * .9); }
+    else if (shop) { for (const [p, x, l] of [[0, 0, 4], [6, 0, 1.5], [10, 1, 3], [15, 2, 1]]) if (p === s) note(D, 'bas', ch[x], at(), .8, l * q); }
+    else { const o = ch[0] + 12 > 50 ? ch[0] : ch[0] + 12, L = I < .3 ? [[2, 0], [6, 0], [10, 0], [14, 0]] : [[0, 0], [2, 1], [3, 0], [6, 1], [7, 0], [10, 1], [11, 0], [14, 1]]; for (const [p, h] of L) if (p === s) note(D, 'sbs', h ? o : ch[0], at(), h ? .9 : .7, q * (h ? 1.5 : .85)); }
+    // accords
+    if (shop) { if (s === 0) ch[3].forEach((m, i) => note(D, 'ep', m, t + i * .03, .62, q * 9)); if (s === 11) chordOn(D, 'ep', ch[3].slice(1), at(), .36, q * 3); if (s === 0) chordOn(D, 'pad', ch[3].slice(1), t, .8, q * 15); }
+    else if (dark) { if (s === 0 && I > .3) chordOn(D, 'pad', ch[3], t, 1.2, q * 15); if (I > .5 && b4 === 3 && [0, 3, 6].includes(s)) chordOn(D, 'saw', ch[3], at(), 1, q * 1.5); }
+    else { if (s === 0) chordOn(D, 'pad', ch[3], t, 1, q * 15); if (I >= .3) for (const [p, l] of b4 % 2 ? [[0, 2.5], [3, 1.4], [6, 2.4], [10, 3]] : [[2, 1.6], [6, 1.6], [10, 1.6], [14, 1.6]]) if (p === s) chordOn(D, 'saw', ch[3], at(), .85, l * q); }
+    // perles : le même cycle de cinq notes en orbite contre la mesure
+    if (shop ? s % 4 === 2 : I >= .3 || S.sc === 'select' || dark) { if (shop || dark || S.step % 3 !== 2) note(D, 'arp', ch[4][(S.step * 2) % 5] + (dark ? 0 : S.step % 10 > 4 ? 12 : 0), at(), V(s % 4 ? .5 : .8) * (S.sc === 'select' ? .7 : 1), q * 1.2); }
+    if (S.sc === 'round' && I > .8 && s === 0) note(D, 'saw', [69, 71, 72, 74][b4], t, 1.3, q * 14);
+    if (I > .65 && !dark && b4 === 3 && [6, 9, 12].includes(s)) chordOn(D, 'brs', ch[3].map(m => m + 12), at(), .8, q * 1.3);
+    const air = NAIR[sect]; if (air) { const p = b4 * 16 + s, ins = shop ? 'cel' : S.sc === 'cash' ? 'arp' : (st.sec || 1) % 2 ? 'led' : 'vib'; for (const [x, m, l] of air) if (x === p) { note(D, dark ? 'led' : ins, dark ? m - 12 : m, at(), shop ? .55 : .85, l * q); if (I > .75 || S.sc === 'victory') note(D, 'org', m - 12, at(), .4, l * q); } }
+  }
+
+  /* --- vie de la musique dans le jeu --- */
+  let D = null, S = null, was = '', quiet = 0, ducked = 1, lpAt = 18000, sil = false;
+  const tension = rd => { const max = Math.max(1, rd.handsPlayed + rd.handsLeft), need = Math.max(0, 1 - rd.score / rd.target); if (rd.handsLeft <= 1 && need > 0 && rd.handsPlayed) return 1; return need <= 0 ? .55 : Math.min(.78, .35 + rd.handsPlayed / max * .6 * (.4 + need * .6)); };
+  // « tour » : un disque par secteur ; sinon celui choisi
+  const DISCS = ['latin', 'jazz', 'electro'];
+  function state() { const o = scene(); o.disc = DISCS.includes(prefs.disc) ? prefs.disc : run ? DISCS[(run.sector - 1) % 3] : 'jazz'; return o; }
+  function scene() {
+    if (!run) return { sc: 'home', i: ui.setup ? .25 : .45 };
+    const ph = run.phase, rd = run.round, o = { sec: run.sector, orb: run.orbit, id: rd && rd.boss };
+    if ((ui.anim || ph === 'round') && rd) { o.sc = rd.boss ? 'boss' : 'round'; o.i = tension(rd); if (o.id === 'attracteur') o.i = Math.max(.72, o.i); return o; }
+    if (ph === 'over') return { sc: 'over', i: 0 };
+    if (ph === 'victory') return { sc: 'victory', i: 1 };
+    if (ph === 'shop') return { sc: 'shop', i: .1 };
+    if (ph === 'cash') return { sc: 'cash', i: .3 };
+    return run.pack ? { sc: 'shop', i: .1 } : run.orbit === 2 ? { sc: 'guet', i: 0 } : { sc: 'select', i: .2 };
+  }
+  const level = () => { const v = MUSON && prefs.sound ? prefs.vm ?? .5 : 0; return v * v * .75; };
+  // tout ralentit et tombe : la musique est avalée avec la table
+  function tape(won) { const t = D.c.currentTime; for (const s of D.live) { if (s.t0 > t + .03) { try { s.stop(t); } catch (e) {} continue; } if (won) continue; const r = s.playbackRate, v = r.value; r.cancelScheduledValues(t); r.setValueAtTime(v, t); r.exponentialRampToValueAtTime(v * .16, t + 1.1); }
+    D.cut.gain.cancelScheduledValues(t); D.cut.gain.setValueAtTime(1, t); D.cut.gain.linearRampToValueAtTime(0, t + 1.15); D.cut.gain.setValueAtTime(1, t + 1.6); }
+  function pulse() {
+    try {
+      const v = level(), scene = document.querySelector('.launch'); if (!built || !v || !ac || document.hidden && !D) return;
+      if (ac.state !== 'running') return;
+      if (!D || D.c !== ac) { D = desk(ac); S = newSeq(); D.vol.gain.value = v; was = ''; ducked = 1; }
+      const now = ac.currentTime, mute = !!scene || document.hidden || performance.now() < quiet;
+      if (mute !== sil) { sil = mute; D.vol.gain.cancelScheduledValues(now); D.vol.gain.setTargetAtTime(mute ? 0 : v, now, mute ? .12 : .4); if (!mute) S = newSeq(); }
+      if (mute) { S.t = 0; return; }
+      const st = state();
+      if (st.sc !== was) { if (was && (st.sc === 'over' || st.sc === 'victory')) { tape(st.sc === 'victory'); S = newSeq(); S.t = now + (st.sc === 'over' ? 5 : 2.6); } was = st.sc; }
+      if (st.sc !== 'over' && st.sc !== 'victory' && S.t > now + 1) S = newSeq();
+      // le comptage, les ouvertures et les fenêtres passent devant la musique
+      const big = document.querySelector('.bintro,.podopen,.nebfx,.evintro,.mgintro'), d = big ? .3 : ui.anim ? .58 : 1, f = big ? 900 : ui.modal ? 750 : ui.anim ? 5200 : 18000;
+      if (d !== ducked) { ducked = d; D.duck.gain.setTargetAtTime(d, now, d < 1 ? .09 : .35); }
+      if (f !== lpAt) { lpAt = f; D.lp.frequency.setTargetAtTime(f, now, .13); }
+      if (S.t < now + .02) { if (S.t && now - S.t < 2) { while (S.t < now + .05) { S.t += S.q; S.step++; if (S.step % S.N === 0) S.bar++; } } else S.t = now + .08; }
+      while (S.t < now + .32) tick1(D, S, st);
+    } catch (e) { console.error(e); clearInterval(timer); }
+  }
+  let timer = 0;
+  return {
+    DISCS, level: () => MUSON && prefs.sound ? prefs.vm ?? .5 : 0,
+    start() { if (timer) return; timer = setInterval(pulse, 50); warm();
+      const first = () => { if (level() && !ac) actx(); else if (ac && ac.state === 'suspended' && prefs.sound) ac.resume().catch(() => {}); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, first, true); if (document.hidden === false) try { if (navigator.userAgent.includes('Electron') && level()) actx(); } catch (e) {} },
+    volume() { if (D) { D.vol.gain.cancelScheduledValues(ac.currentTime); D.vol.gain.setTargetAtTime(sil ? 0 : level(), ac.currentTime, .05); } },
+    hush(s) { quiet = performance.now() + s * 1000; },
+    // une carte choisie ajoute une note de l'accord en cours
+    pluck(n) { if (!D || !ac || !level() || sil || !S || !S.sc) return; const c = CH[SETS[S.disc][S.sc].g[S.bar % SETS[S.disc][S.sc].g.length]]; note(D, 'cel', c[4][(n - 1) % 5] + 12, ac.currentTime, .6, .3); },
+    _t: { B, buildAll, desk, newSeq, tick1, SETS, STRIP, get S() { return S; }, get D() { return D; }, state, get built() { return built; }, pulse },
+  };
+})();
+window.MUS = MUS;
 
 /* ---------- Dessins ---------- */
 const SHAPES = {
@@ -2870,7 +3282,30 @@ function topBar() {
     ${run ? `<button data-act="levels"><span class="lg">Configurations</span><span class="sh">Config.</span></button><button data-act="deck"><span class="deckico">${backSVG(curBack(), run.deckId)}</span>Deck</button>` : ''}
     ${run ? `<button data-act="menu">Menu</button>` : ''}<button data-act="codex">Codex</button><button data-act="rules">Règles</button>
     <button data-act="speed" aria-label="Vitesse d’animation">Vitesse ×${prefs.speed}</button>
-    <button data-act="sound" aria-pressed="${prefs.sound}">${prefs.sound ? 'Son activé' : 'Son coupé'}</button></div>`;
+    ${sndBtn()}</div>`;
+}
+/* Bouton du son : un haut-parleur, qui ouvre les volumes et le choix du disque */
+const sndOff = () => !prefs.sound || !(MUSON && (prefs.vm ?? .5)) && !(prefs.ve ?? .5);
+const sndIco = off => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.2L12 18.6V5.4L7.2 9.5Z" fill="currentColor"/>${off ? '<path d="M16 9.500l5 5M21 9.500l-5 5"/>' : '<path d="M15.600 9.200a4 4 0 0 1 0 5.600M18.300 6.700a7.500 7.500 0 0 1 0 10.600"/>'}</svg>`;
+const sndBtn = () => `<button data-act="sound" class="sndb" aria-label="Son" aria-haspopup="dialog">${sndIco(sndOff())}</button>`;
+let sndEl = null;
+function sndClose() { if (!sndEl) return; sndEl.remove(); sndEl = null; removeEventListener('pointerdown', sndAway, true); removeEventListener('keydown', sndKey, true); removeEventListener('resize', sndClose); }
+function sndAway(e) { if (sndEl && !sndEl.contains(e.target) && !e.target.closest('.sndb')) sndClose(); }
+function sndKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); sndClose(); } }
+function sndOpen(b) {
+  if (sndEl) return sndClose();
+  const v = k => Math.round((prefs.sound ? k === 'vm' ? prefs.vm ?? .5 : prefs.ve ?? .5 : 0) * 100), cur = MUS.DISCS.includes(prefs.disc) ? prefs.disc : 'tour';
+  const el = sndEl = document.createElement('div'); el.className = 'sndp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Son et musique');
+  const row = (k, n) => `<label><span>${n}</span><input type="range" min="0" max="100" step="5" value="${v(k)}" data-v="${k}" style="--v:${v(k)}%"></label>`;
+  el.innerHTML = (MUSON ? row('vm', 'Musique') + `<div class="discs" role="radiogroup" aria-label="Morceau">${[['tour', 'Tour à tour'], ['latin', 'Latin'], ['jazz', 'Jazz'], ['electro', 'Électro']].map(([k, n]) => `<button role="radio" aria-checked="${k === cur}" data-disc="${k}"><i></i>${n}</button>`).join('')}</div>` : '') + row('ve', 'Effets');
+  document.body.appendChild(el);
+  const r = b.getBoundingClientRect(), w = el.offsetWidth; el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; el.style.top = r.bottom + 8 + 'px';
+  const upd = () => { savePrefs(); MUS.volume(); if (fxOut) fxOut.gain.value = (prefs.ve ?? .5) * 2; document.querySelectorAll('.sndb').forEach(x => { x.innerHTML = sndIco(sndOff()); }); };
+  el.addEventListener('input', e => { const i = e.target, k = i.dataset.v; if (!k) return; if (!prefs.sound) { prefs.sound = true; prefs.vm = prefs.ve = 0; } prefs[k] = i.value / 100; i.style.setProperty('--v', i.value + '%'); actx(); upd(); });
+  el.addEventListener('change', e => { if (e.target.dataset.v === 've') SFX.chips(3); });
+  el.addEventListener('click', e => { e.stopPropagation(); const d = e.target.closest('[data-disc]'); if (!d) return; prefs.disc = d.dataset.disc; el.querySelectorAll('[data-disc]').forEach(x => x.setAttribute('aria-checked', x === d)); if (!MUS.level()) { if (!prefs.sound) prefs.ve = 0; prefs.sound = true; prefs.vm = .5; const i = el.querySelector('[data-v=vm]'); i.value = 50; i.style.setProperty('--v', '50%'); actx(); } SFX.card(0, .7); upd(); });
+  el.addEventListener('keydown', e => { e.stopPropagation(); });
+  addEventListener('pointerdown', sndAway, true); addEventListener('keydown', sndKey, true); addEventListener('resize', sndClose);
 }
 const ORBNAME = ['Petite orbite', 'Grande orbite', 'Trou noir'];
 
@@ -3184,7 +3619,7 @@ function useProfile(id) {
   passeOn = false;
   profs.cur = id; saveProfs();
   KEY = pkey('orbitale-run-v1'); PREF = pkey('orbitale-prefs-v1'); META = pkey('orbitale-meta-v1');
-  prefs = { speed: 1, sound: true, sort: 'r' }; try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF) || '{}')); } catch (e) {}
+  prefs = { speed: 1, sound: true, sort: 'r' }; try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF) || '{}')); } catch (e) {} MUS.volume(); if (fxOut) fxOut.gain.value = (prefs.ve ?? .5) * 2;
   meta = { best: {} }; try { Object.assign(meta, JSON.parse(localStorage.getItem(META) || '{}')); } catch (e) {}
   run = null; ui.setup = false; ui.info = null;
 }
@@ -3193,7 +3628,7 @@ function profLine(id) { try { const m = JSON.parse(localStorage.getItem(id === '
 let dlNS = null;
 if (!window.__ENGINE_SRC && window.claude && claude.use) claude.use('downloads').then(ns => { dlNS = ns; if (ns && !run) render(); }).catch(() => {});
 /* Sauvegarde : la progression vit dans le navigateur (localStorage), pas dans le fichier du jeu. On peut la sortir en fichier et la reprendre ailleurs. */
-const BUILD = '2026-12-23T02:18Z'; // écrit par outils/build.py
+const BUILD = '2026-12-23T02:23Z'; // écrit par outils/build.py
 const ONLINE = 'https://claude.ai/artifact/J1pqhWd4h7v8pGiNwJDd63', OFFLINE = !!window.__ENGINE_SRC;
 const SVKEY = /^orbitale-(profiles-v1|(run|prefs|meta)-v1(@p[a-z0-9]{1,16})?)$/, SVOLD = 'orbitale-avant-v1';
 const frDate = d => { const x = new Date(d); return isNaN(x) ? 'date inconnue' : x.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
@@ -3703,7 +4138,7 @@ function titleScreen() {
     <path d="M140 140 A64 14 0 0 0 260 140" stroke="#ffd08a" stroke-width="4" fill="none" opacity=".7"/></svg>`;
   const tiles = [['Parties', st.games || 0], ['Victoires', st.wins || 0], ['Meilleur tir', st.best ? fmt(st.best) : '0'], ['Secteur max', st.sector || 0], ['Badges 8', goalN() + '/' + O.ARTS.length]];
   return `<div class="title t2">
-    <div class="t2top"><nav aria-label="Le jeu"><button data-act="rules">Règles</button><button data-act="codex">Codex</button></nav><nav aria-label="Le joueur"><button class="pchip" data-act="profiles" aria-label="Profil : ${esc(curProf().name)}" style="--pc:${PCOL[curProf().c || 0]}"><i></i><span class="pn">${esc(curProf().name)}</span></button><button data-act="sauve">Sauvegarde</button></nav></div>
+    <div class="t2top"><nav aria-label="Le jeu"><button data-act="rules">Règles</button><button data-act="codex">Codex</button></nav><nav aria-label="Le joueur"><button class="pchip" data-act="profiles" aria-label="Profil : ${esc(curProf().name)}" style="--pc:${PCOL[curProf().c || 0]}"><i></i><span class="pn">${esc(curProf().name)}</span></button><button data-act="sauve">Sauvegarde</button>${sndBtn()}</nav></div>
     <header class="t2head"><div class="logo sign-sub">${logo}Casino cosmique · Sagittarius A*</div><h1 class="tsign" aria-label="Orbitale">${[...'Orbitale'].map((ch, i) => `<span class="tl" style="--d:${[.2, .55, .35, 1.25, .8, .45, 1, .65][i]}s">${ch}</span>`).join('')}</h1></header>
     <div class="t2stage">${bh}<div class="t2orbit" aria-hidden="true">${deckc.map((c, k) => `<div class="t2c" style="--k:${k}">${cardHTML(c, { static: true, reveal: true })}</div>`).join('')}</div></div>
     <nav class="t2menu${saved ? ' sv' : ''}" aria-label="Jouer">${saved ? `<button class="t2door go" data-act="continue"><b>Reprendre</b><span>secteur ${saved.sector}</span></button>` : ''}<button class="t2door ${saved ? 'alt' : 'go'}" data-act="new"><b>Nouvelle partie</b><span>choisir un deck</span></button><button class="t2door day" data-act="daily"><b>Défi du jour</b><span>${esc(O.DECK[O.dailyFor(today()).deck].n)}</span></button></nav>
@@ -5471,7 +5906,7 @@ function act(a, t) {
       break;
     }
     case 'speed': prefs.speed = { 1: 2, 2: 4, 4: 1 }[prefs.speed] || 1; savePrefs(); break;
-    case 'sound': prefs.sound = !prefs.sound; savePrefs(); break;
+    case 'sound': sndOpen(t); return;
     case 'profil': { const id = t.dataset.pid; if (id && id !== profs.cur) { if (run) save(); useProfile(id); ui.modal = null; toast('Profil : ' + curProf().name); } break; }
     case 'pnew': { const inp = $('#pname'), name = (inp && inp.value.trim()) || 'Joueur ' + (profs.list.length + 1); if (profs.list.length >= 8) { toast('8 profils au plus'); break; }
       const id = 'p' + Date.now().toString(36); profs.list.push({ id, name: name.slice(0, 18), c: profs.list.length % PCOL.length, t: Date.now() }); if (run) save(); useProfile(id); ui.modal = null; toast('Profil créé : ' + curProf().name); break; }
@@ -5538,7 +5973,7 @@ document.addEventListener('click', e => {
   if (t.dataset.card && run.phase === 'round' && t.closest('#hand')) {
     const id = +t.dataset.card, i = ui.sel.indexOf(id);
     if (i >= 0) ui.sel.splice(i, 1); else if (ui.sel.length < 5) ui.sel.push(id); else { toast('Cinq cartes au plus'); return; }
-    SFX.card(0, i >= 0 ? .5 : .7);
+    SFX.card(0, i >= 0 ? .5 : .7); if (i < 0) MUS.pluck(ui.sel.length);
     const cc = run.round.hand.find(c => c.id === id);
     ui.info = cc && (cc.e || cc.deb || cc.sat) && i < 0 ? { t: 'card', id } : (ui.info && ui.info.t === 'card' ? null : ui.info);
     render(); return;
@@ -6851,6 +7286,7 @@ function restoreReview() {
   }
 }
 function start(d) {
+  if (MUSON) MUS.start();
   try { run = d && d.run && O.repair(d.run); } catch (e) { run = null; }
   run = run || loadSaved();
   drawSky();
