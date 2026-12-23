@@ -1,0 +1,10 @@
+INSTALLER ORBITALE
+
+Le jeu se met à jour tout seul à chaque ouverture, si tu es connecté à Internet.
+
+
+SUR WINDOWS : Orbitale.exe
+
+1. Double-clique sur Orbitale.exe.
+2. Si Windows affiche un écran bleu, clique sur « Informations complémentaires »,
+   puis sur « Exécuter quand même ».
